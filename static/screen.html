@@ -120,10 +120,37 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "
 const LETTERS = ["A", "B", "C", "D"], OPT = ["var(--oa)", "var(--ob)", "var(--oc)", "var(--od)"];
 const COLORS = ["#ffc531", "#7cc4e8", "#ff8f7d", "#9be38a", "#c9a7ff", "#ffb3d1", "#8fe3d6", "#f2d36b", "#b8c4ff", "#ffcf99"];
 const params = new URLSearchParams(location.search);
-// ?addr= : the box's address as phones should type it (the kiosk browses the box as "proxy")
-const ADDR = (params.get("addr") || location.host) + location.pathname.replace(/[^/]*$/, "");
+// ?addr= : the box's address as phones should type it (the kiosk browses the box as "proxy" and
+// opens this page as screen?addr=192.168.2.1:8080&tv=1). Same pattern as TV Board's.
+const ADDR = (a => /^[A-Za-z0-9.:-]{1,64}$/.test(a) ? a : location.host)(params.get("addr") || "")
+  + location.pathname.replace(/[^/]*$/, "");
 let META = null, pinned = (params.get("code") || "").toUpperCase() || null;
 const S = { code: null, st: null, version: 0, pollId: 0, tick: null, key: "" };
+
+// ---------------- on the box's TV (decision 0036) ----------------
+// The kiosk's shell frames this page with ?tv=1. When there's nothing left to show it tells the
+// shell once (airplanemode:tv-done) and the shell goes back to TV Board: DONE_AFTER after the
+// last game ended with no new one, or EMPTY_AFTER on the "start a game" screen with no room.
+// ?done_after= / ?empty_after= (seconds) shorten them for testing.
+const ON_TV = params.get("tv") === "1" && window.parent !== window;
+const secs = (k, d) => { const v = parseFloat(params.get(k)); return v > 0 ? v * 1000 : d; };
+const DONE_AFTER = secs("done_after", 300), EMPTY_AFTER = secs("empty_after", 600);
+const idle = { kind: null, at: 0, sent: false };          // kind: null (a game to show), "over", "empty"
+function setIdle(kind) {
+  if (!ON_TV || kind === idle.kind) return;
+  const now = Date.now();
+  if (kind === null) { idle.at = 0; idle.sent = false; }
+  else if (kind === "over") idle.at = now + DONE_AFTER;
+  // the finished game's room went away: keep its (earlier) deadline
+  else idle.at = idle.kind === "over" ? Math.min(idle.at, now + EMPTY_AFTER) : now + EMPTY_AFTER;
+  idle.kind = kind;
+}
+if (ON_TV) setInterval(() => {
+  if (idle.kind && !idle.sent && Date.now() >= idle.at) {
+    idle.sent = true;
+    parent.postMessage({ type: "airplanemode:tv-done" }, location.origin);
+  }
+}, 1000);
 
 async function api(path) {
   const r = await fetch(path);
@@ -155,6 +182,7 @@ async function pick() {
   const want = pinned && rooms.find(r => r.code === pinned) ? pinned : rooms.length ? rooms[0].code : null;
   if (want) return follow(want);
   pinned = null;
+  setIdle("empty");
   $("#stage").innerHTML = `${brand}<div class="center"><h1>Phones are the buzzers</h1>
     <p>Start a game on your phone: open <span class="addr">${esc(ADDR)}</span></p>
     <p>This board shows it as soon as it starts.</p></div>`;
@@ -185,6 +213,7 @@ async function follow(code) {
 // ---------------- render ----------------
 function render(st) {
   S.version = st.version; S.st = st;
+  setIdle(st.state === "playing" ? null : st.results ? "over" : null);
   if (st.state === "playing") return renderGame(st);
   if (st.results) return renderOver(st);
   renderLobby(st);
@@ -259,6 +288,7 @@ function renderOver(st) {
     <p style="margin-top:calc(3 * var(--u))">Play again? Join with <span class="code">${esc(st.code)}</span> at <span class="addr">${esc(ADDR)}</span></p></div>`;
 }
 
+if (ON_TV) $(".am-home").classList.add("hidden");   // nobody taps a TV; the shell has its own way back
 (async function boot() {
   try { META = await api("api/meta"); } catch { setTimeout(boot, 3000); return; }
   pick();

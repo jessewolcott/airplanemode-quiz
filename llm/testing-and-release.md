@@ -30,6 +30,18 @@ start, answers, one question left to time out, one reveal left to run out, *Next
 final podium and table, *Play again* label. No console errors except the expected 404 for
 `../api/me` (no platform standalone). The screenshots in `docs/screenshots/` come from it.
 
+## Browser check of the TV parts (done 2026-12-14, 0.2.0)
+
+Playwright script (not checked in) against the standalone app (uvicorn on 8776, the real bank):
+a parent page framing `screen?addr=192.168.2.1:8080&tv=1&empty_after=3&done_after=4` got one
+`airplanemode:tv-done` after the empty screen, none while a lobby or a game was up, one ~4 s
+after each game's results, the timer restarted by a second game; `?addr=` shown, a bad `addr`
+ignored, the home button hidden only when framed; nothing posted at top level. Phones with a
+routed `../api/tv-out` / `PUT ../api/tv-out/app`: the panel, the PUT body and headers, *Back to
+TV Board* (`null`), another app named, the 10 s poll, the 409 toast, hidden when disabled or
+`quiz` isn't in `apps`, the host's reveal button (not the guest's); standalone (real 404):
+hidden, asked once.
+
 ## Release
 
 Push `vX.Y.Z` (ask Jesse first): CI runs the tests, then builds arm64 + amd64 and pushes

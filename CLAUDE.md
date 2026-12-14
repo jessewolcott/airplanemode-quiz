@@ -39,14 +39,22 @@ docker compose up -d --build                 # standalone: http://localhost:8776
   never from absolute times: the box's and phones' clocks differ.
 - To take newer questions, bump the Wayfarer tag in the `Dockerfile`. Never edit the bank here.
 - Page: relative URLs only, no external assets (a test checks). The board's join address is
-  `?addr=` (the kiosk's address, like TV Board) or the page's own host.
+  `?addr=` when it matches `^[A-Za-z0-9.:-]{1,64}$` (the box's address: the kiosk browses as
+  `proxy` and opens `screen?addr=<LAN_IP:port>&tv=1`, like TV Board), else the page's own host.
+- **The box's TV** (platform decision 0036). Phones: `GET ../api/tv-out` (every 10 s while the
+  lobby, or the host's play screen, is open; a 404 means standalone: hidden, never asked again)
+  shows *Show the board on the TV* when `kiosk`, `connected`, `enabled` and `apps` has `quiz`;
+  it `PUT`s `../api/tv-out/app {"app": "quiz"}` (or `null`: *Back to TV Board*) with
+  `X-AirplaneMode: 1`. The board: with `tv=1` and inside a frame it hides the home button and
+  posts `{type: "airplanemode:tv-done"}` to `parent` (own origin) once when there's nothing left
+  to show: 5 min after a game's results with no new game (`?done_after=` s), or 10 min on the
+  "start a game" screen with no room (`?empty_after=` s); a room or game coming back resets it.
+  Abandoned lobbies are swept by `amrooms` within about a minute, which lands on the empty screen.
 
 ## Ideas, not done
 
 - The shared model writing a few questions about the destination (Wayfarer's bank stays the
   fallback, `llm: optional` then).
-- Showing the board on the box's HDMI TV (the kiosk shows TV Board today; it could switch to
-  `/quiz/screen` while a game runs).
 - Joining a game in progress (the SDK refuses new seats while a game runs; today you wait for
   the next game).
 
@@ -54,6 +62,8 @@ docker compose up -d --build                 # standalone: http://localhost:8776
 
 - Real phones, a real TV and the box. Played with three phone-sized browser contexts and a
   1080p board in desktop Chromium against the standalone app (not through the platform's Caddy).
+- The TV parts (0.2.0) were checked in headless Chromium with a faked `../api/tv-out` and a
+  parent page framing `screen?addr=…&tv=1`, not with the platform's real kiosk shell.
 - Who's who names and emoji on seats (rests on the platform's MAC lookup, decision 0021).
 - Memory on arm64 (~41 MB RssAnon on amd64 after games).
 
@@ -61,3 +71,4 @@ docker compose up -d --build                 # standalone: http://localhost:8776
 
 Push a `vX.Y.Z` tag. CI tests, then publishes `ghcr.io/jessewolcott/airplanemode-quiz:X.Y.Z`
 (arm64 + amd64). **Ask Jesse before pushing a release tag.** Released: 0.1.0 (pinned in the platform).
+0.2.0 (*Show the board on the TV*, the done message) is on `main`, not tagged yet.

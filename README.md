@@ -31,6 +31,9 @@ TV or the box.</sub>
 3. Optional: open `/quiz/screen` on a TV or laptop. It finds the game by itself (or pass
    `?code=ABCD`) and shows the code, the questions, the countdown, who has answered, the reveal
    and the scores. Phones show the question too, so the board isn't required.
+   On an AirplaneMode box with a TV on its HDMI port, the lobby has **Show the board on the TV**
+   (anyone may tap it; *Back to TV Board* undoes it). The TV goes back to TV Board by itself
+   5 minutes after the last game, or after 10 minutes with no game at all.
 4. The host taps **Start**. Each question: tap one of four answers. You can't change it.
    The question ends when time runs out or everyone has answered.
 5. **Scoring** (Wayfarer's): 100 / 125 / 150 points for an easy / medium / hard question, up to

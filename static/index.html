@@ -143,6 +143,11 @@ h1, h2, h3, p { margin: 0; }
     <div class="bigcode code" id="l-bigcode"></div>
     <p class="tip" style="text-align:center">Friends open <b class="addr-app"></b> and type this code.<br>Big board: <b class="addr-screen"></b></p>
   </div>
+  <div class="panel hidden" id="tv-panel">
+    <h2>The box's TV</h2>
+    <p class="tip" id="tv-note" style="margin-bottom:10px"></p>
+    <button class="btn wide" id="tv-go"></button>
+  </div>
   <div class="panel">
     <h2>Players <span id="l-count" class="muted"></span></h2>
     <div class="seats" id="seats"></div>
@@ -180,6 +185,7 @@ h1, h2, h3, p { margin: 0; }
       <p class="note" id="p-note"></p>
       <div class="panel" style="padding:8px 12px"><div id="p-standings"></div></div>
       <button class="btn primary wide hidden" id="next">Next question</button>
+      <button class="btn ghost wide hidden" id="tv-play" style="margin-top:10px">Show the board on the TV</button>
     </div>
   </div>
 </div>
@@ -276,6 +282,7 @@ function render(st) {
   if (st.version < S.version) return;
   S.version = st.version; S.st = st;
   if (st.state === "playing") renderPlay(st); else renderLobby(st);
+  tvRender(); tvKick();
 }
 
 // ---------------- lobby ----------------
@@ -390,6 +397,61 @@ async function post(path, extra = {}) {
   catch (e) { toast(e.message); }
 }
 
+// ---------------- the box's TV (decision 0036) ----------------
+// The platform's GET ../api/tv-out says whether a TV is on the box's HDMI port and whether Party
+// Quiz may go on it; PUT ../api/tv-out/app puts the board there (anyone may) or back to TV Board.
+// Standalone there is no ../api/tv-out (404): the section stays hidden and we stop asking.
+const TV = { info: null, gone: false, timer: null, busy: false, gen: 0 };
+const tvWanted = () => !$("#lobby").classList.contains("hidden") || (!$("#play").classList.contains("hidden") && S.st && S.st.host);
+function tvUsable(t) {
+  return !!(t && t.kiosk && t.connected && t.enabled && Array.isArray(t.apps) && t.apps.some(a => a && a.id === "quiz"));
+}
+async function tvPoll() {
+  clearTimeout(TV.timer);
+  if (TV.gone || !tvWanted()) { TV.timer = null; return; }
+  TV.timer = -1;                              // a look is in flight: tvKick() waits
+  const gen = ++TV.gen;                       // a newer look (after a change) wins
+  let info = null;
+  try {
+    const r = await fetch("../api/tv-out", { cache: "no-store" });
+    if (gen !== TV.gen) return;
+    if (r.status === 404) { TV.gone = true; TV.info = null; TV.timer = null; tvRender(); return; }
+    info = r.ok ? await r.json() : null;
+  } catch {}
+  if (gen !== TV.gen) return;
+  TV.info = info;
+  tvRender();
+  TV.timer = setTimeout(tvPoll, 10000);
+}
+function tvKick() { if (!TV.gone && !TV.timer) tvPoll(); }   // first look on entering the lobby/play
+function tvRender() {
+  const t = TV.info, ok = tvUsable(t), app = ok ? t.app : null, mine = !!(app && app.id === "quiz");
+  $("#tv-panel").classList.toggle("hidden", !ok);
+  if (ok) {
+    const by = app && app.by && app.by.name ? ` (put there by ${app.by.name})` : "";
+    $("#tv-note").textContent = mine ? `On the TV: this board${by}.`
+      : app ? `Now on the TV: ${app.name || app.id}${by}.` : "The box's TV shows TV Board now.";
+    const go = $("#tv-go");
+    go.textContent = mine ? "Back to TV Board" : "Show the board on the TV";
+    go.className = "btn wide" + (mine ? " ghost" : "");
+    go.disabled = TV.busy;
+  }
+  $("#tv-play").classList.toggle("hidden", !(ok && !mine && S.st && S.st.host));
+  $("#tv-play").disabled = TV.busy;
+}
+async function tvSet(app) {
+  if (TV.busy) return;
+  TV.busy = true; tvRender();
+  try {
+    const r = await fetch("../api/tv-out/app", { method: "PUT", headers: { "Content-Type": "application/json", "X-AirplaneMode": "1" }, body: JSON.stringify({ app }) });
+    if (r.status === 409) toast("The TV isn't showing anything right now.");
+    else if (r.status === 404) toast("Party Quiz can't go on this TV.");
+    else if (!r.ok) toast("Couldn't change the TV. Try again.");
+  } catch { toast("Couldn't reach the box."); }
+  TV.busy = false;
+  tvPoll();
+}
+
 // ---------------- events ----------------
 document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
@@ -405,6 +467,8 @@ document.addEventListener("click", e => {
     case "start": return post("start");
     case "next": return post("next");
     case "leave": return leave();
+    case "tv-go": return tvSet(TV.info && TV.info.app && TV.info.app.id === "quiz" ? null : "quiz");
+    case "tv-play": return tvSet("quiz");
   }
 });
 document.addEventListener("change", e => {
