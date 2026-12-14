@@ -133,7 +133,7 @@ const S = { code: null, st: null, version: 0, pollId: 0, tick: null, key: "" };
 // last game ended with no new one, or EMPTY_AFTER on the "start a game" screen with no room.
 // ?done_after= / ?empty_after= (seconds) shorten them for testing.
 const ON_TV = params.get("tv") === "1" && window.parent !== window;
-const secs = (k, d) => { const v = parseFloat(params.get(k)); return v > 0 ? v * 1000 : d; };
+const secs = (k, d) => { const v = parseFloat(params.get(k)); return (v > 0 ? v : d) * 1000; };
 const DONE_AFTER = secs("done_after", 300), EMPTY_AFTER = secs("empty_after", 600);
 const idle = { kind: null, at: 0, sent: false };          // kind: null (a game to show), "over", "empty"
 function setIdle(kind) {
