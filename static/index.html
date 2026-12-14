@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111418">
+<title>Party Quiz</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root {
+  --bg: #111418; --panel: #1a1f26; --panel2: #222832; --line: #2f3742; --ink: #f2f4f7; --dim: #9aa3b0;
+  --amber: #ffc531; --amber2: #ffe08a; --good: #4fd18b; --bad: #ff6b5b;
+  --oa: #3d7bf2; --ob: #f28c28; --oc: #22a66b; --od: #d6457c;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink); }
+body { background: radial-gradient(900px 500px at 50% -160px, #2a2410 0%, transparent 70%), var(--bg); overscroll-behavior: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.btn { min-height: 48px; padding: 0 20px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); font-weight: 650; }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.primary { background: var(--amber); color: #1d1600; border-color: #d9a40f; }
+.btn.ghost { background: transparent; }
+.btn.wide { width: 100%; }
+.btn:focus-visible, .opt:focus-visible, .seg button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--amber2); outline-offset: 2px; }
+input, select { font: inherit; color: var(--ink); background: #0c0f13; border: 1px solid var(--line); border-radius: 10px; min-height: 48px; padding: 0 12px; }
+.hidden { display: none !important; }
+.muted { color: var(--dim); }
+h1, h2, h3, p { margin: 0; }
+.screen { max-width: 560px; margin: 0 auto; padding: max(12px, env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom)); }
+.top { display: flex; align-items: center; gap: 12px; min-height: 52px; }
+.top .grow { flex: 1; min-width: 0; }
+.am-home { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--amber2); display: grid; place-items: center; text-decoration: none; }
+.am-home:hover { border-color: var(--amber); }
+.am-home:focus-visible { outline: 2px solid var(--amber2); outline-offset: 2px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand img { width: 52px; height: 52px; }
+.brand h1 { font-size: 28px; letter-spacing: .02em; }
+.brand p { color: var(--dim); font-size: 14px; margin-top: 2px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin: 12px 0; }
+.panel h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .14em; color: var(--amber); margin-bottom: 10px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.row > input { flex: 1 1 140px; min-width: 0; }
+#join-code { text-transform: uppercase; letter-spacing: .3em; font-family: ui-monospace, Consolas, monospace; font-weight: 700; flex: 0 1 140px; }
+.list { display: grid; gap: 8px; }
+.list button { display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; min-height: 52px; padding: 8px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); }
+.code { font-family: ui-monospace, Consolas, monospace; letter-spacing: .2em; font-weight: 800; color: var(--amber2); }
+.bigcode { font-size: 48px; text-align: center; margin: 4px 0; }
+.tip { font-size: 14px; color: var(--dim); line-height: 1.45; }
+.tip b { color: var(--ink); font-weight: 600; word-break: break-all; }
+.seats { display: grid; gap: 8px; }
+.seat { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 12px; background: var(--panel2); min-height: 50px; }
+.seat .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #111; flex: none; font-size: 16px; }
+.avatar.emo { font-size: 22px; font-weight: 400; background: #2b323d !important; }
+.badge { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; padding: 2px 8px; border-radius: 999px; background: #2b323d; color: var(--dim); }
+.badge.amber { background: var(--amber); color: #1d1600; }
+.x { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--dim); }
+.field { display: grid; gap: 6px; margin-bottom: 12px; }
+.field > span { font-size: 13px; color: var(--dim); }
+.seg { display: flex; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.seg button { flex: 1; min-height: 44px; background: transparent; border: 0; border-left: 1px solid var(--line); }
+.seg button:first-child { border-left: 0; }
+.seg button.on { background: var(--amber); color: #1d1600; font-weight: 750; }
+.summary { font-size: 15px; }
+
+/* ---------- play ---------- */
+.qhead { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--dim); }
+.qhead b { color: var(--ink); }
+.score { font-weight: 800; color: var(--amber2); font-variant-numeric: tabular-nums; }
+.bar { height: 8px; border-radius: 99px; background: #2b323d; overflow: hidden; margin: 10px 0 14px; }
+.bar i { display: block; height: 100%; background: var(--amber); border-radius: 99px; width: 100%; }
+.bar.low i { background: var(--bad); }
+.qtext { font-size: 22px; font-weight: 700; line-height: 1.3; margin: 6px 0 16px; }
+.opts { display: grid; gap: 10px; }
+.opt { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 14px; border-radius: 14px; border: 0; text-align: left; color: #fff; font-size: 18px; font-weight: 650; background: var(--c); box-shadow: 0 3px 0 rgba(0,0,0,.35); transition: opacity .15s, transform .1s; }
+.opt:active { transform: translateY(2px); box-shadow: none; }
+.opt .k { width: 34px; height: 34px; border-radius: 9px; background: rgba(0,0,0,.25); display: grid; place-items: center; font-weight: 850; flex: none; }
+.opt .t { flex: 1; }
+.opt .n { font-size: 14px; opacity: .9; }
+.opt[disabled] { cursor: default; }
+.opts.locked .opt:not(.mine) { opacity: .35; }
+.opt.mine { outline: 3px solid #fff; outline-offset: 2px; }
+.opts.revealed .opt { opacity: .35; }
+.opts.revealed .opt.right { opacity: 1; outline: 3px solid var(--good); outline-offset: 2px; }
+.opts.revealed .opt.mine:not(.right) { opacity: .8; outline: 3px solid var(--bad); }
+.status { text-align: center; margin: 16px 0 6px; font-size: 17px; min-height: 26px; }
+.verdict { text-align: center; font-size: 30px; font-weight: 850; margin: 8px 0 2px; }
+.verdict.good { color: var(--good); } .verdict.bad { color: var(--bad); }
+.note { font-size: 14px; color: var(--dim); text-align: center; margin: 6px 0 12px; line-height: 1.4; }
+.ready { text-align: center; padding: 60px 0; }
+.ready .n { font-size: 96px; font-weight: 900; color: var(--amber); font-variant-numeric: tabular-nums; }
+.standing { display: flex; align-items: center; gap: 10px; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+.standing:last-child { border-bottom: 0; }
+.standing .rk { width: 30px; text-align: center; font-weight: 800; color: var(--dim); }
+.standing .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.standing.me .who { font-weight: 800; }
+.standing .pts { font-weight: 800; font-variant-numeric: tabular-nums; }
+.standing .plus { color: var(--good); font-size: 13px; min-width: 44px; text-align: right; }
+.credit { font-size: 12px; color: var(--dim); text-align: center; margin-top: 18px; }
+.credit a { color: var(--dim); }
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #2b323d; border: 1px solid var(--line); padding: 10px 16px; border-radius: 12px; max-width: 90vw; z-index: 50; }
+</style>
+</head>
+<body>
+
+<!-- ============ home ============ -->
+<div id="home" class="screen hidden">
+  <div class="top">
+    <div class="brand grow"><img src="icon.svg" alt=""><div><h1>Party Quiz</h1><p>Phones are the buzzers. A TV is the board.</p></div></div>
+    <a class="am-home" href="../" aria-label="AirplaneMode home" title="AirplaneMode home"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></a>
+  </div>
+  <div id="resume" class="panel hidden">
+    <div class="row"><span class="grow">Back to game <span class="code" id="resume-code"></span>?</span><button class="btn primary" id="resume-go">Rejoin</button></div>
+  </div>
+  <div class="panel">
+    <h2>Your name</h2>
+    <input id="name" maxlength="20" autocomplete="nickname" placeholder="Traveller" style="width:100%">
+  </div>
+  <div class="panel">
+    <h2>Host</h2>
+    <button class="btn primary wide" id="host">Start a new game</button>
+    <p class="tip" style="margin-top:10px">You pick the questions and press start. Everyone else joins with the code.</p>
+  </div>
+  <div class="panel">
+    <h2>Join</h2>
+    <div class="row"><input id="join-code" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" aria-label="Game code"><button class="btn" id="join">Join</button></div>
+    <div class="list" id="lobbies" style="margin-top:10px"></div>
+  </div>
+  <p class="tip" style="text-align:center">Got a TV or laptop? Open <b class="addr-screen"></b> on it for the big board.</p>
+  <p class="credit">Questions from <span id="src">Wikivoyage</span>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</p>
+</div>
+
+<!-- ============ lobby / results ============ -->
+<div id="lobby" class="screen hidden">
+  <div class="top">
+    <div class="grow"><span class="muted">Game</span> <span class="code" id="l-code"></span></div>
+    <button class="btn ghost" id="leave">Leave</button>
+    <a class="am-home" href="../" aria-label="AirplaneMode home" title="AirplaneMode home"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></a>
+  </div>
+  <div id="results" class="panel hidden"><h2>Final scores</h2><div id="results-list"></div></div>
+  <div class="panel" id="invite">
+    <div class="bigcode code" id="l-bigcode"></div>
+    <p class="tip" style="text-align:center">Friends open <b class="addr-app"></b> and type this code.<br>Big board: <b class="addr-screen"></b></p>
+  </div>
+  <div class="panel">
+    <h2>Players <span id="l-count" class="muted"></span></h2>
+    <div class="seats" id="seats"></div>
+  </div>
+  <div class="panel" id="host-panel">
+    <h2>Game</h2>
+    <div class="field"><span>Questions</span><div class="seg" id="s-count"></div></div>
+    <div class="field"><span>Seconds per question</span><div class="seg" id="s-time"></div></div>
+    <label class="field"><span>Category</span><select id="s-cat"></select></label>
+    <button class="btn primary wide" id="start">Start</button>
+    <p class="tip" id="start-hint" style="margin-top:8px;text-align:center"></p>
+  </div>
+  <div class="panel hidden" id="guest-panel">
+    <h2>Game</h2>
+    <p class="summary" id="g-summary"></p>
+    <p class="tip" id="g-wait" style="margin-top:8px"></p>
+  </div>
+</div>
+
+<!-- ============ play ============ -->
+<div id="play" class="screen hidden">
+  <div class="top">
+    <div class="grow qhead"><span id="p-num"></span><span id="p-cat"></span></div>
+    <span class="score" id="p-score">0</span>
+    <a class="am-home" href="../" aria-label="AirplaneMode home" title="AirplaneMode home"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></a>
+  </div>
+  <div id="p-ready" class="ready hidden"><p class="muted">Get ready</p><div class="n" id="p-ready-n">3</div><p id="p-ready-cat"></p></div>
+  <div id="p-q" class="hidden">
+    <div class="bar" id="p-bar"><i></i></div>
+    <p class="qtext" id="p-text"></p>
+    <div class="opts" id="p-opts"></div>
+    <p class="status" id="p-status"></p>
+    <div id="p-reveal" class="hidden">
+      <p class="verdict" id="p-verdict"></p>
+      <p class="note" id="p-note"></p>
+      <div class="panel" style="padding:8px 12px"><div id="p-standings"></div></div>
+      <button class="btn primary wide hidden" id="next">Next question</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden" role="status"></div>
+
+<script>
+"use strict";
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem("quiz." + k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem("quiz." + k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem("quiz." + k); } catch {} },
+};
+const LETTERS = ["A", "B", "C", "D"], OPT = ["var(--oa)", "var(--ob)", "var(--oc)", "var(--od)"];
+const COLORS = ["#ffc531", "#7cc4e8", "#ff8f7d", "#9be38a", "#c9a7ff", "#ffb3d1", "#8fe3d6", "#f2d36b", "#b8c4ff", "#ffcf99"];
+let META = null;
+const S = { code: null, token: null, st: null, version: 0, pollId: 0, tick: null, deadline: 0, sending: false };
+
+// ---------------- api ----------------
+async function api(path, data) {
+  const opt = data === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json", "X-Quiz": "1" }, body: JSON.stringify(data) };
+  const r = await fetch(path, opt);
+  let j = {};
+  try { j = await r.json(); } catch {}
+  if (!r.ok) throw Object.assign(new Error(j.error || "Something went wrong."), { status: r.status });
+  return j;
+}
+let toastTimer;
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.classList.remove("hidden");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add("hidden"), 3200);
+}
+const myName = () => ($("#name").value.trim() || "Traveller");
+const appAddr = () => location.host + location.pathname.replace(/[^/]*$/, "");
+function avatar(s, i) {
+  return s.avatar ? `<span class="avatar emo">${esc(s.avatar)}</span>`
+    : `<span class="avatar" style="background:${COLORS[i % COLORS.length]}">${esc((s.name || "?")[0].toUpperCase())}</span>`;
+}
+
+// ---------------- screens ----------------
+function show(id) { for (const s of ["home", "lobby", "play"]) $("#" + s).classList.toggle("hidden", s !== id); }
+
+async function goHome() {
+  stopPolling();
+  S.code = S.token = S.st = null; S.version = 0;
+  show("home");
+  const saved = store.get("room");
+  $("#resume").classList.toggle("hidden", !saved);
+  if (saved) $("#resume-code").textContent = saved.code;
+  refreshLobbies();
+}
+let lobbyTimer;
+async function refreshLobbies() {
+  clearTimeout(lobbyTimer);
+  if ($("#home").classList.contains("hidden")) return;
+  try {
+    const { rooms } = await api("api/rooms");
+    $("#lobbies").innerHTML = rooms.length
+      ? rooms.map(r => `<button data-join="${r.code}"><span><b>${esc(r.host)}</b>'s game <span class="muted">· ${r.players} ${r.players === 1 ? "player" : "players"}</span></span><span class="code">${r.code}</span></button>`).join("")
+      : `<span class="muted">No open games right now.</span>`;
+  } catch {}
+  lobbyTimer = setTimeout(refreshLobbies, 4000);
+}
+
+function enterRoom(code, token, st) {
+  S.code = code; S.token = token; S.version = 0;
+  store.set("room", { code, token });
+  store.set("name", myName());
+  if (st) render(st);
+  startPolling();
+}
+
+// ---------------- polling ----------------
+function stopPolling() { S.pollId++; clearInterval(S.tick); }
+async function startPolling() {
+  const id = ++S.pollId;
+  while (id === S.pollId) {
+    try {
+      const st = await api(`api/rooms/${S.code}/state?token=${encodeURIComponent(S.token)}&since=${S.version}`);
+      if (id !== S.pollId) return;
+      if (st.you === null || st.you === undefined) { store.del("room"); toast("You're no longer in that game."); goHome(); return; }
+      render(st);
+    } catch (e) {
+      if (id !== S.pollId) return;
+      if (e.status === 404) { store.del("room"); toast("That game has ended."); goHome(); return; }
+      await new Promise(r => setTimeout(r, 2000));
+    }
+  }
+}
+
+function render(st) {
+  if (st.version < S.version) return;
+  S.version = st.version; S.st = st;
+  if (st.state === "playing") renderPlay(st); else renderLobby(st);
+}
+
+// ---------------- lobby ----------------
+function segHTML(values, on, unit = "") { return values.map(v => `<button data-v="${v}" class="${v === on ? "on" : ""}">${v}${unit}</button>`).join(""); }
+const catName = id => id === "any" ? "Any mix" : ((META.categories.find(c => c.id === id) || {}).name || id);
+
+function renderLobby(st) {
+  show("lobby"); clearInterval(S.tick);
+  $("#l-code").textContent = st.code; $("#l-bigcode").textContent = st.code;
+  const res = st.results;
+  $("#results").classList.toggle("hidden", !res);
+  if (res) {
+    const medal = r => r.rank === 1 ? "🥇" : r.rank === 2 ? "🥈" : r.rank === 3 ? "🥉" : r.rank;
+    $("#results-list").innerHTML = res.map(r => `<div class="standing ${r.seat === st.you ? "me" : ""}"><span class="rk">${medal(r)}</span>${avatar(r, r.seat)}<span class="who">${esc(r.name)}</span><span class="muted" style="font-size:13px">${r.right} right</span><span class="pts">${r.score}</span></div>`).join("");
+  }
+  $("#l-count").textContent = `${st.seats.length}/10`;
+  $("#seats").innerHTML = st.seats.map((s, i) => `<div class="seat">${avatar(s, i)}<span class="who">${esc(s.name)}</span>
+    ${s.host ? '<span class="badge amber">host</span>' : ""}${s.you ? '<span class="badge">you</span>' : ""}${s.away && !s.you ? '<span class="badge">away</span>' : ""}
+    ${st.host && !s.you ? `<button class="x" data-kick="${i}" aria-label="Remove ${esc(s.name)}">✕</button>` : ""}</div>`).join("");
+  const set = st.settings;
+  $("#host-panel").classList.toggle("hidden", !st.host);
+  $("#guest-panel").classList.toggle("hidden", st.host);
+  if (st.host) {
+    $("#s-count").innerHTML = segHTML(META.counts, set.count);
+    $("#s-time").innerHTML = segHTML(META.times, set.time, " s");
+    $("#s-cat").innerHTML = [`<option value="any">Any mix</option>`, ...META.categories.map(c => `<option value="${c.id}">${esc(c.name)} (${c.count})</option>`)].join("");
+    $("#s-cat").value = set.cat;
+    const enough = st.seats.length >= 2;
+    $("#start").disabled = !enough;
+    $("#start").textContent = res ? "Play again" : "Start";
+    $("#start-hint").textContent = enough ? "" : "Waiting for at least one more player.";
+  } else {
+    const host = st.seats.find(s => s.host);
+    $("#g-summary").textContent = `${set.count} questions · ${set.time} s each · ${catName(set.cat)}`;
+    $("#g-wait").textContent = `Waiting for ${host ? host.name : "the host"} to start${res ? " the next game" : ""}.`;
+  }
+}
+
+// ---------------- play ----------------
+function countdown(remaining, onTick) {
+  clearInterval(S.tick);
+  S.deadline = performance.now() + remaining * 1000;
+  const run = () => onTick(Math.max(0, (S.deadline - performance.now()) / 1000));
+  run(); S.tick = setInterval(run, 100);
+}
+
+function standingsHTML(st, g, limit = 5) {
+  const rows = st.seats.map((s, i) => ({ s, i, score: g.scores[i] ?? 0, plus: g.reveal ? g.reveal.results[i]?.points : 0 }))
+    .sort((a, b) => b.score - a.score);
+  let shown = rows.slice(0, limit);
+  const me = rows.findIndex(r => r.i === st.you);
+  if (me >= limit) shown = [...rows.slice(0, limit - 1), rows[me]];
+  return shown.map(r => `<div class="standing ${r.i === st.you ? "me" : ""}"><span class="rk">${rows.indexOf(r) + 1}</span>${avatar(r.s, r.i)}<span class="who">${esc(r.s.name)}</span><span class="plus">${r.plus ? "+" + r.plus : ""}</span><span class="pts">${r.score}</span></div>`).join("");
+}
+
+function renderPlay(st) {
+  show("play");
+  const g = st.game;
+  $("#p-score").textContent = st.you !== null ? (g.scores[st.you] ?? 0) : "";
+  $("#p-num").innerHTML = g.index >= 0 ? `<b>${g.index + 1}</b>/${g.total}` : `${g.total} questions`;
+  $("#p-cat").textContent = g.question ? g.question.cat : "";
+  $("#p-ready").classList.toggle("hidden", g.phase !== "ready");
+  $("#p-q").classList.toggle("hidden", g.phase === "ready");
+  if (g.phase === "ready") {
+    $("#p-ready-cat").textContent = "First up: " + g.next_cat;
+    countdown(g.remaining, s => { $("#p-ready-n").textContent = Math.ceil(s) || "Go"; });
+    return;
+  }
+  const q = g.question, revealed = g.phase === "reveal", mine = g.mine;
+  $("#p-text").textContent = q.text;
+  const opts = $("#p-opts");
+  opts.className = "opts" + (revealed ? " revealed" : mine !== null ? " locked" : "");
+  opts.innerHTML = q.options.map((o, i) => {
+    const cls = [i === mine ? "mine" : "", revealed && i === g.reveal.correct ? "right" : ""].join(" ");
+    const n = revealed ? `<span class="n">${g.reveal.counts[i] || ""}</span>` : "";
+    return `<button class="opt ${cls}" style="--c:${OPT[i]}" data-choice="${i}" ${mine !== null || revealed ? "disabled" : ""} aria-label="${LETTERS[i]}: ${esc(o)}"><span class="k">${LETTERS[i]}</span><span class="t">${esc(o)}</span>${n}</button>`;
+  }).join("");
+  $("#p-reveal").classList.toggle("hidden", !revealed);
+  const bar = $("#p-bar");
+  if (!revealed) {
+    const answered = g.answered.length, players = st.seats.filter(s => !s.left).length;
+    $("#p-status").textContent = mine !== null ? `Locked in. ${answered} of ${players} answered…` : "";
+    countdown(g.remaining, s => {
+      bar.firstElementChild.style.width = (100 * s / g.limit) + "%";
+      bar.classList.toggle("low", s < 5);
+      if (mine === null && s <= 0) $("#p-status").textContent = "Time's up!";
+    });
+  } else {
+    clearInterval(S.tick);
+    bar.firstElementChild.style.width = "0%";
+    const r = g.reveal.results[st.you] || {};
+    $("#p-status").textContent = "";
+    const v = $("#p-verdict");
+    if (r.correct) { v.textContent = `Right! +${r.points}`; v.className = "verdict good"; }
+    else { v.textContent = r.choice === null || r.choice === undefined ? "No answer" : "Not this time"; v.className = "verdict bad"; }
+    $("#p-note").textContent = g.reveal.note || `The answer: ${q.options[g.reveal.correct]}.`;
+    $("#p-standings").innerHTML = standingsHTML(st, g);
+    $("#next").classList.toggle("hidden", !st.host);
+    $("#next").textContent = g.index + 1 >= g.total ? "Final scores" : "Next question";
+  }
+}
+
+async function choose(i) {
+  if (S.sending || !S.st || !S.st.game) return;
+  S.sending = true;
+  try { render(await api(`api/rooms/${S.code}/answer`, { token: S.token, index: S.st.game.index, choice: i })); }
+  catch (e) { toast(e.message); }
+  finally { S.sending = false; }
+}
+async function post(path, extra = {}) {
+  try { const st = await api(`api/rooms/${S.code}/${path}`, { token: S.token, ...extra }); if (st.version) render(st); }
+  catch (e) { toast(e.message); }
+}
+
+// ---------------- events ----------------
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.choice !== undefined) return choose(+b.dataset.choice);
+  if (b.dataset.join) return join(b.dataset.join);
+  if (b.dataset.kick !== undefined) return post("kick", { seat: +b.dataset.kick });
+  if (b.parentElement.id === "s-count") return post("settings", { count: +b.dataset.v });
+  if (b.parentElement.id === "s-time") return post("settings", { time: +b.dataset.v });
+  switch (b.id) {
+    case "host": return createRoom();
+    case "join": return join($("#join-code").value);
+    case "resume-go": { const s = store.get("room"); return s && join(s.code, s.token); }
+    case "start": return post("start");
+    case "next": return post("next");
+    case "leave": return leave();
+  }
+});
+document.addEventListener("change", e => {
+  if (e.target.id === "s-cat") post("settings", { cat: e.target.value });
+  if (e.target.id === "name") store.set("name", myName());
+});
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "join-code") join(e.target.value); });
+
+async function createRoom() {
+  try { const r = await api("api/rooms", { name: myName() }); enterRoom(r.code, r.token, r.state); }
+  catch (e) { toast(e.message); }
+}
+async function join(code, token) {
+  code = String(code || "").trim().toUpperCase();
+  if (!/^[A-Z]{4}$/.test(code)) return toast("Codes are 4 letters.");
+  try {
+    const saved = store.get("room");
+    token = token || (saved && saved.code === code ? saved.token : undefined);
+    const r = await api(`api/rooms/${code}/join`, { name: myName(), token });
+    enterRoom(code, r.token, r.state);
+  } catch (e) {
+    if (token && e.status === 404) store.del("room");
+    toast(e.message);
+  }
+}
+async function leave() {
+  const playing = S.st && S.st.state === "playing";
+  if (playing && !confirm("Leave this game? Your score stops here (you can rejoin with the code).")) return;
+  try { await api(`api/rooms/${S.code}/leave`, { token: S.token }); } catch {}
+  store.del("room"); goHome();
+}
+
+// ---------------- start ----------------
+(async function boot() {
+  for (const el of document.querySelectorAll(".addr-app")) el.textContent = appAddr();
+  for (const el of document.querySelectorAll(".addr-screen")) el.textContent = appAddr() + "screen";
+  $("#name").value = store.get("name") || "";
+  fetch("../api/me").then(r => r.ok ? r.json() : null).then(me => { if (me && me.known && !$("#name").value) $("#name").value = me.name; }).catch(() => {});
+  try { META = await api("api/meta"); $("#src").textContent = META.source.title || "Wikivoyage"; }
+  catch { toast("Can't reach Party Quiz. Retrying…"); setTimeout(boot, 3000); return; }
+  const m = location.hash.match(/^#([A-Za-z]{4})$/);
+  if (m) $("#join-code").value = m[1].toUpperCase();
+  const saved = store.get("room");
+  if (saved) {
+    try {
+      const st = await api(`api/rooms/${saved.code}/state?token=${encodeURIComponent(saved.token)}&since=0`);
+      if (st.you !== null && st.you !== undefined) { enterRoom(saved.code, saved.token, st); return; }
+    } catch (e) { if (e.status !== 404) { goHome(); return; } }
+    store.del("room");
+  }
+  goHome();
+})();
+document.addEventListener("visibilitychange", () => { if (!document.hidden && S.code) startPolling(); });
+addEventListener("pageshow", e => { if (e.persisted && S.code) startPolling(); });
+</script>
+</body>
+</html>

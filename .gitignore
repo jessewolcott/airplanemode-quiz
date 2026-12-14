@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.env
+.venv/
+
+# the bank comes from the Wayfarer image at build time
+bank/
